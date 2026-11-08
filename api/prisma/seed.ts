@@ -5,219 +5,192 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting database seeding...');
 
+  // Clean existing records to allow clean re-runs
+  await prisma.review.deleteMany();
+  await prisma.book.deleteMany();
+  await prisma.genre.deleteMany();
+  await prisma.user.deleteMany();
+
   // 1. Seed Genres (At least 4 genres required)
-  const sciFi = await prisma.genre.upsert({
-    where: { name: 'Science Fiction' },
-    update: {},
-    create: {
-      name: 'Science Fiction',
-      description: 'Speculative fiction exploring futuristic concepts, advanced science, and space travel.',
-    },
-  });
+  const genreNames = ['Fantasy', 'Science Fiction', 'Mystery', 'Biography'];
+  const genres = await Promise.all(
+    genreNames.map((name) =>
+      prisma.genre.create({
+        data: {
+          name,
+          slug: name.toLowerCase().replace(/\s+/g, '-'),
+        },
+      }),
+    ),
+  );
 
-  const fantasy = await prisma.genre.upsert({
-    where: { name: 'Fantasy' },
-    update: {},
-    create: {
-      name: 'Fantasy',
-      description: 'Speculative fiction set in fictional universes, inspired by myth, magic, and folklore.',
-    },
-  });
+  console.log(`✅ Created ${genres.length} Genres: ${genreNames.join(', ')}`);
 
-  const mystery = await prisma.genre.upsert({
-    where: { name: 'Mystery & Thriller' },
-    update: {},
-    create: {
-      name: 'Mystery & Thriller',
-      description: 'Suspenseful narratives involving investigations, crimes, secrets, and puzzles.',
-    },
-  });
-
-  const historical = await prisma.genre.upsert({
-    where: { name: 'Historical Fiction' },
-    update: {},
-    create: {
-      name: 'Historical Fiction',
-      description: 'Fictional narratives set authentically within real past historical periods and events.',
-    },
-  });
-
-  const nonFiction = await prisma.genre.upsert({
-    where: { name: 'Technology & Science' },
-    update: {},
-    create: {
-      name: 'Technology & Science',
-      description: 'Informational works on computing, software architecture, mathematics, and natural science.',
-    },
-  });
-
-  console.log('✅ Seeded 5 Genres');
-
-  // 2. Seed Books (At least 15 books distributed across genres)
-  const booksData = [
-    // Science Fiction (5 books)
-    {
-      title: 'Dune',
-      author: 'Frank Herbert',
-      isbn: '978-0441172719',
-      publishedYear: 1965,
-      genreId: sciFi.id,
-    },
-    {
-      title: 'Neuromancer',
-      author: 'William Gibson',
-      isbn: '978-0441569595',
-      publishedYear: 1984,
-      genreId: sciFi.id,
-    },
-    {
-      title: 'Foundation',
-      author: 'Isaac Asimov',
-      isbn: '978-0553293357',
-      publishedYear: 1951,
-      genreId: sciFi.id,
-    },
-    {
-      title: 'Hyperion',
-      author: 'Dan Simmons',
-      isbn: '978-0553283686',
-      publishedYear: 1989,
-      genreId: sciFi.id,
-    },
-    {
-      title: 'The Left Hand of Darkness',
-      author: 'Ursula K. Le Guin',
-      isbn: '978-0441478125',
-      publishedYear: 1969,
-      genreId: sciFi.id,
-    },
-
+  // 2. Seed Books (16 books distributed across the 4 genres)
+  const sampleBooks = [
     // Fantasy (4 books)
     {
       title: 'The Hobbit',
       author: 'J.R.R. Tolkien',
-      isbn: '978-0547928227',
-      publishedYear: 1937,
-      genreId: fantasy.id,
+      genre: 'Fantasy',
+      isbn: '9780547928227',
+      description: 'A reluctant hobbit sets out on a quest to win a share of the treasure guarded by Smaug the dragon.',
     },
     {
       title: 'The Fellowship of the Ring',
       author: 'J.R.R. Tolkien',
-      isbn: '978-0547928210',
-      publishedYear: 1954,
-      genreId: fantasy.id,
+      genre: 'Fantasy',
+      isbn: '9780547928210',
+      description: 'The first part of the legendary Lord of the Rings trilogy, beginning Frodo Baggins’ perilous journey.',
     },
     {
       title: 'The Name of the Wind',
       author: 'Patrick Rothfuss',
-      isbn: '978-0756404741',
-      publishedYear: 2007,
-      genreId: fantasy.id,
+      genre: 'Fantasy',
+      isbn: '9780756404741',
+      description: 'The tale of Kvothe, from his childhood in a troupe of traveling players to his years as a legendary wizard.',
     },
     {
       title: 'The Way of Kings',
       author: 'Brandon Sanderson',
-      isbn: '978-0765326355',
-      publishedYear: 2010,
-      genreId: fantasy.id,
+      genre: 'Fantasy',
+      isbn: '9780765326355',
+      description: 'An epic fantasy set in the storm-swept world of Roshar where ancient Knights Radiant must rise again.',
     },
 
-    // Mystery & Thriller (4 books)
+    // Science Fiction (4 books)
     {
-      title: 'The Hound of the Baskervilles',
-      author: 'Arthur Conan Doyle',
-      isbn: '978-0141439228',
-      publishedYear: 1902,
-      genreId: mystery.id,
+      title: 'Dune',
+      author: 'Frank Herbert',
+      genre: 'Science Fiction',
+      isbn: '9780441172719',
+      description: 'Set on the desert planet Arrakis, Dune tells the story of Paul Atreides and the battle for the galaxy’s most vital resource.',
     },
+    {
+      title: 'Neuromancer',
+      author: 'William Gibson',
+      genre: 'Science Fiction',
+      isbn: '9780441569595',
+      description: 'A washed-up computer hacker is hired by a mysterious employer to pull off the ultimate cyber hack.',
+    },
+    {
+      title: 'Foundation',
+      author: 'Isaac Asimov',
+      genre: 'Science Fiction',
+      isbn: '9780553293357',
+      description: 'The story of the Foundation, a band of scientists seeking to preserve knowledge as the Galactic Empire falls.',
+    },
+    {
+      title: 'Hyperion',
+      author: 'Dan Simmons',
+      genre: 'Science Fiction',
+      isbn: '9780553283686',
+      description: 'Seven pilgrims journey to the mysterious Time Tombs on Hyperion to meet the terrifying entity known as the Shrike.',
+    },
+
+    // Mystery (4 books)
     {
       title: 'The Big Sleep',
       author: 'Raymond Chandler',
-      isbn: '978-0394758282',
-      publishedYear: 1939,
-      genreId: mystery.id,
+      genre: 'Mystery',
+      isbn: '9780394758282',
+      description: 'Private investigator Philip Marlowe investigates a case of extortion that spirals into murder and corruption.',
+    },
+    {
+      title: 'The Hound of the Baskervilles',
+      author: 'Arthur Conan Doyle',
+      genre: 'Mystery',
+      isbn: '9780141439228',
+      description: 'Sherlock Holmes and Dr. Watson investigate the curse of a supernatural hound haunting Dartmoor.',
     },
     {
       title: 'And Then There Were None',
       author: 'Agatha Christie',
-      isbn: '978-0062073488',
-      publishedYear: 1939,
-      genreId: mystery.id,
+      genre: 'Mystery',
+      isbn: '9780062073488',
+      description: 'Ten strangers are invited to an isolated island mansion, where they are picked off one by one.',
     },
     {
       title: 'The Girl with the Dragon Tattoo',
       author: 'Stieg Larsson',
-      isbn: '978-0307949486',
-      publishedYear: 2005,
-      genreId: mystery.id,
+      genre: 'Mystery',
+      isbn: '9780307949486',
+      description: 'A journalist and an enigmatic hacker team up to solve a decades-old disappearance of a young woman.',
     },
 
-    // Historical Fiction (3 books)
+    // Biography (4 books)
     {
-      title: 'All the Light We Cannot See',
-      author: 'Anthony Doerr',
-      isbn: '978-1476746586',
-      publishedYear: 2014,
-      genreId: historical.id,
+      title: 'Educated',
+      author: 'Tara Westover',
+      genre: 'Biography',
+      isbn: '9780399590504',
+      description: 'A memoir of a woman who leaves her survivalist family in Idaho and strives to achieve higher education.',
     },
     {
-      title: 'The Book Thief',
-      author: 'Markus Zusak',
-      isbn: '978-0375842207',
-      publishedYear: 2005,
-      genreId: historical.id,
+      title: 'Steve Jobs',
+      author: 'Walter Isaacson',
+      genre: 'Biography',
+      isbn: '9781451648539',
+      description: 'The definitive biography of Apple co-founder Steve Jobs, based on years of exclusive interviews.',
     },
     {
-      title: 'A Tale of Two Cities',
-      author: 'Charles Dickens',
-      isbn: '978-0141439600',
-      publishedYear: 1859,
-      genreId: historical.id,
+      title: 'The Diary of a Young Girl',
+      author: 'Anne Frank',
+      genre: 'Biography',
+      isbn: '9780553296983',
+      description: 'The poignant diary of a Jewish girl hiding with her family from Nazi persecution in wartime Amsterdam.',
+    },
+    {
+      title: 'Long Walk to Freedom',
+      author: 'Nelson Mandela',
+      genre: 'Biography',
+      isbn: '9780316541411',
+      description: 'The inspiring autobiography of Nelson Mandela, recounting his struggle against apartheid and journey to the presidency.',
     },
   ];
 
-  for (const book of booksData) {
-    await prisma.book.upsert({
-      where: { isbn: book.isbn },
-      update: {
-        genreId: book.genreId,
+  for (const book of sampleBooks) {
+    const matchedGenre = genres.find((g) => g.name === book.genre);
+    if (!matchedGenre) {
+      throw new Error(`Genre not found for book: ${book.title}`);
+    }
+
+    await prisma.book.create({
+      data: {
         title: book.title,
         author: book.author,
-        publishedYear: book.publishedYear,
+        isbn: book.isbn,
+        description: book.description,
+        totalCopies: 3,
+        availableCopies: 3,
+        genreId: matchedGenre.id,
       },
-      create: book,
     });
   }
 
-  console.log(`✅ Seeded ${booksData.length} Books across genres`);
+  console.log(`✅ Created ${sampleBooks.length} Books distributed across genres`);
 
-  // 3. Seed Users with Roles (LIBRARIAN and PATRON)
-  const librarian = await prisma.user.upsert({
-    where: { email: 'sarah.librarian@library.org' },
-    update: {},
-    create: {
+  // 3. Seed Users (with Role enum: LIBRARIAN and PATRON)
+  const librarian = await prisma.user.create({
+    data: {
       email: 'sarah.librarian@library.org',
-      name: 'Sarah Jenkins',
+      password: 'hashed_secure_password_librarian',
       role: Role.LIBRARIAN,
     },
   });
 
-  const patronBob = await prisma.user.upsert({
-    where: { email: 'bob.patron@example.com' },
-    update: {},
-    create: {
+  const patronBob = await prisma.user.create({
+    data: {
       email: 'bob.patron@example.com',
-      name: 'Bob Miller',
+      password: 'hashed_secure_password_bob',
       role: Role.PATRON,
     },
   });
 
-  const patronAlice = await prisma.user.upsert({
-    where: { email: 'alice.patron@example.com' },
-    update: {},
-    create: {
+  const patronAlice = await prisma.user.create({
+    data: {
       email: 'alice.patron@example.com',
-      name: 'Alice Johnson',
+      password: 'hashed_secure_password_alice',
       role: Role.PATRON,
     },
   });
@@ -225,39 +198,29 @@ async function main() {
   console.log('✅ Seeded Users (Librarian & Patrons)');
 
   // 4. Seed Reviews (Stretch Goal)
-  const dune = await prisma.book.findUnique({ where: { isbn: '978-0441172719' } });
-  const hobbit = await prisma.book.findUnique({ where: { isbn: '978-0547928227' } });
+  const dune = await prisma.book.findUnique({ where: { isbn: '9780441172719' } });
+  const hobbit = await prisma.book.findUnique({ where: { isbn: '9780547928227' } });
 
   if (dune && patronBob) {
-    const existingReview = await prisma.review.findFirst({
-      where: { bookId: dune.id, userId: patronBob.id },
+    await prisma.review.create({
+      data: {
+        bookId: dune.id,
+        userId: patronBob.id,
+        rating: 5,
+        comment: 'A science fiction masterpiece! Complex world-building and political intrigue.',
+      },
     });
-    if (!existingReview) {
-      await prisma.review.create({
-        data: {
-          bookId: dune.id,
-          userId: patronBob.id,
-          rating: 5,
-          comment: 'A science fiction masterpiece! Complex world-building and political intrigue.',
-        },
-      });
-    }
   }
 
   if (hobbit && patronAlice) {
-    const existingReview = await prisma.review.findFirst({
-      where: { bookId: hobbit.id, userId: patronAlice.id },
+    await prisma.review.create({
+      data: {
+        bookId: hobbit.id,
+        userId: patronAlice.id,
+        rating: 5,
+        comment: 'Delightful adventure that began the Tolkien legendarium. Great for all ages!',
+      },
     });
-    if (!existingReview) {
-      await prisma.review.create({
-        data: {
-          bookId: hobbit.id,
-          userId: patronAlice.id,
-          rating: 5,
-          comment: 'Delightful adventure that began the Tolkien legendarium. Great for all ages!',
-        },
-      });
-    }
   }
 
   console.log('✅ Seeded Reviews (Stretch)');
@@ -272,4 +235,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

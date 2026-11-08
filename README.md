@@ -21,6 +21,8 @@ A robust data layer and REST API for a modern Library Catalog, built with **Nest
 
 ## Schema Decisions
 
+Book references Genre via a genreId foreign key rather than embedding the genre name directly, because many books share one genre and genres are managed independently (renaming a genre should not require updating every book). User stores a `role` field using a Role enum so Postgres and TypeScript both reject any value other than PATRON or LIBRARIAN.
+
 ### Why Book References Genre Rather Than Embedding It
 
 In this schema design, `Book` maintains a relational foreign key reference (`genreId`) to an independent `Genre` model rather than embedding genre information (such as a string label or nested sub-document) directly within each book record:

@@ -11,11 +11,15 @@ describe('BooksController', () => {
       id: 1,
       title: 'Dune',
       author: 'Frank Herbert',
-      isbn: '978-0441172719',
-      publishedYear: 1965,
+      isbn: '9780441172719',
+      description: 'Set on the desert planet Arrakis...',
+      coverImage: null,
+      totalCopies: 3,
+      availableCopies: 3,
       genreId: 1,
-      genre: { id: 1, name: 'Science Fiction' },
+      genre: { id: 1, name: 'Science Fiction', slug: 'science-fiction' },
       reviews: [],
+      createdAt: new Date(),
     },
   ];
 
