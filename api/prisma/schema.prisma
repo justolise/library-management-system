@@ -12,12 +12,27 @@ enum Role {
   LIBRARIAN
 }
 
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  RETURNED
+  OVERDUE
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
 model User {
-  id       Int      @id @default(autoincrement())
-  email    String   @unique
-  password String
-  role     Role     @default(PATRON)
-  reviews  Review[]
+  id             Int             @id @default(autoincrement())
+  email          String          @unique
+  password       String
+  role           Role            @default(PATRON)
+  reviews        Review[]
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
 }
 
 model Genre {
@@ -28,18 +43,19 @@ model Genre {
 }
 
 model Book {
-  id              Int      @id @default(autoincrement())
+  id              Int             @id @default(autoincrement())
   title           String
   author          String
-  isbn            String   @unique
+  isbn            String          @unique
   description     String
   coverImage      String?
-  totalCopies     Int      @default(1)
-  availableCopies Int      @default(1)
+  totalCopies     Int             @default(1)
+  availableCopies Int             @default(1)
   genreId         Int
-  genre           Genre    @relation(fields: [genreId], references: [id])
+  genre           Genre           @relation(fields: [genreId], references: [id])
   reviews         Review[]
-  createdAt       DateTime @default(now())
+  borrowRequests  BorrowRequest[]
+  createdAt       DateTime        @default(now())
 }
 
 model Review {
@@ -51,4 +67,38 @@ model Review {
   userId    Int
   user      User     @relation(fields: [userId], references: [id])
   createdAt DateTime @default(now())
+}
+
+model BorrowRequest {
+  id         Int          @id @default(autoincrement())
+  userId     Int
+  user       User         @relation(fields: [userId], references: [id])
+  bookId     Int
+  book       Book         @relation(fields: [bookId], references: [id])
+  status     BorrowStatus @default(PENDING)
+  dueDate    DateTime
+  returnDate DateTime?
+  fineAmount Float        @default(0)
+  createdAt  DateTime     @default(now())
+}
+
+model Space {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  capacity Int       @default(1)
+  location String?
+  bookings Booking[]
+}
+
+model Booking {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id])
+  spaceId   Int
+  space     Space         @relation(fields: [spaceId], references: [id])
+  date      DateTime
+  startTime String
+  endTime   String
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now())
 }

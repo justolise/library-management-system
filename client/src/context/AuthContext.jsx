@@ -1,5 +1,12 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const AuthContext = createContext(null);
 
 function readStoredUser() {
@@ -30,6 +37,34 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUser(null);
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+
+    fetch(`${API_URL}/users/profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          logout();
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((profile) => {
+        if (profile?.id) {
+          localStorage.setItem('user', JSON.stringify(profile));
+          setUser(profile);
+        }
+      })
+      .catch(() => {
+        // Keep cached user when backend is unreachable
+      });
+
+    return () => controller.abort();
+  }, [token, logout]);
 
   return (
     <AuthContext.Provider value={{ token, user, login, logout }}>

@@ -33,6 +33,11 @@ export default function Navbar() {
               {items.length}
             </span>
           </Link>
+          {user?.role === 'LIBRARIAN' && (
+            <Link to="/admin" className="nav-link">
+              Admin
+            </Link>
+          )}
 
           {token ? (
             <div className="nav-auth">

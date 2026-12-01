@@ -1,23 +1,72 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext.jsx';
 
-const SPACES = [
-  'Quiet Study Pod A',
-  'Quiet Study Pod B',
-  'Group Collaboration Room 1',
-  'Media & Research Lab',
-  'Reading Terrace Desk',
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+const DEFAULT_SPACES = [
+  { id: 1, name: 'Quiet Study Pod A' },
+  { id: 2, name: 'Quiet Study Pod B' },
+  { id: 3, name: 'Group Collaboration Room 1' },
+  { id: 4, name: 'Media & Research Lab' },
+  { id: 5, name: 'Reading Terrace Desk' },
 ];
 
 export default function SpaceBookingPage() {
-  const [space, setSpace] = useState(SPACES[0]);
+  const { token } = useAuth();
+  const [spaces, setSpaces] = useState(DEFAULT_SPACES);
+  const [space, setSpace] = useState(String(DEFAULT_SPACES[0].id));
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('11:00');
   const [error, setError] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [bookings, setBookings] = useState([]);
 
-  const handleSubmit = (e) => {
+  const fetchMyBookings = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_URL}/bookings/my`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setBookings(
+            data.map((b) => ({
+              id: b.id,
+              space: b.space?.name || `Space #${b.spaceId}`,
+              date: new Date(b.date).toLocaleDateString(),
+              startTime: b.startTime,
+              endTime: b.endTime,
+              status: b.status,
+            })),
+          );
+        }
+      }
+    } catch {
+      // Ignore fetch errors when offline
+    }
+  }, [token]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_URL}/bookings/spaces`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setSpaces(data);
+          setSpace(String(data[0].id));
+        }
+      })
+      .catch(() => {
+        // Fallback to default spaces list when offline
+      });
+    fetchMyBookings();
+    return () => controller.abort();
+  }, [fetchMyBookings]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setConfirmation(null);
@@ -32,18 +81,41 @@ export default function SpaceBookingPage() {
       return;
     }
 
-    const newBooking = {
-      id: Date.now(),
-      space,
-      date,
-      startTime,
-      endTime,
-    };
+    setSubmitting(true);
+    try {
+      const response = await fetch(`${API_URL}/bookings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          spaceId: Number(space),
+          date,
+          startTime,
+          endTime,
+        }),
+      });
 
-    setBookings((prev) => [newBooking, ...prev]);
-    setConfirmation(
-      `Reserved ${space} on ${date} from ${startTime} to ${endTime}.`,
-    );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to create booking.');
+      }
+
+      const selectedSpace =
+        data.space?.name ||
+        spaces.find((s) => String(s.id) === String(space))?.name ||
+        `Space #${space}`;
+
+      setConfirmation(
+        `Reserved ${selectedSpace} on ${date} from ${startTime} to ${endTime}.`,
+      );
+      await fetchMyBookings();
+    } catch (err) {
+      setError(err.message || 'Failed to reserve space.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -78,9 +150,9 @@ export default function SpaceBookingPage() {
               onChange={(e) => setSpace(e.target.value)}
               required
             >
-              {SPACES.map((option) => (
-                <option key={option} value={option}>
-                  {option}
+              {spaces.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
                 </option>
               ))}
             </select>
@@ -130,22 +202,33 @@ export default function SpaceBookingPage() {
             </div>
           </div>
 
-          <button type="submit" className="btn-submit">
-            Confirm Reservation
+          <button
+            type="submit"
+            className="btn-submit"
+            disabled={submitting}
+          >
+            {submitting ? 'Reserving...' : 'Confirm Reservation'}
           </button>
         </form>
       </div>
 
       {bookings.length > 0 && (
         <div className="bookings-list-card">
-          <h2 className="bookings-heading">Your Submitted Reservations</h2>
+          <h2 className="bookings-heading">Your Reservations</h2>
           <ul className="bookings-list">
             {bookings.map((booking) => (
               <li key={booking.id} className="booking-item">
-                <span className="booking-item-space">{booking.space}</span>
-                <span className="booking-item-time">
-                  {booking.date} &middot; {booking.startTime} – {booking.endTime}
-                </span>
+                <div>
+                  <span className="booking-item-space">{booking.space}</span>
+                  <span className="booking-item-time">
+                    {' '}
+                    &middot; {booking.date} &middot; {booking.startTime} –{' '}
+                    {booking.endTime}
+                  </span>
+                </div>
+                {booking.status && (
+                  <span className="admin-status-badge">{booking.status}</span>
+                )}
               </li>
             ))}
           </ul>
