@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext.jsx';
 
 export default function BookCard({ book }) {
+  const { items, addBook, removeBook } = useReadingList();
+  const inList = items.some((item) => item.id === book.id);
+
   const available = book.availableCopies ?? 0;
   const total = book.totalCopies ?? 0;
   const isAvailable = available > 0;
@@ -44,6 +48,16 @@ export default function BookCard({ book }) {
           </div>
         </div>
       </Link>
+
+      <div className="book-card-actions">
+        <button
+          type="button"
+          className={inList ? 'btn-list-remove' : 'btn-list-add'}
+          onClick={() => (inList ? removeBook(book.id) : addBook(book))}
+        >
+          {inList ? 'Remove from Reading List' : '+ Add to Reading List'}
+        </button>
+      </div>
     </article>
   );
 }

@@ -1,25 +1,48 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import Navbar from './components/Navbar.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { ReadingListProvider } from './context/ReadingListContext.jsx';
 import BookDetail from './pages/BookDetail.jsx';
 import HomePage from './pages/HomePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import ReadingListPage from './pages/ReadingListPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import SpaceBookingPage from './pages/SpaceBookingPage.jsx';
 
 export default function App() {
   return (
-    <div className="app-shell">
-      <header className="site-header">
-        <div className="header-inner">
-          <Link to="/" className="brand">
-            <span aria-hidden="true">📚</span>
-            <span>City Library Catalog</span>
-          </Link>
-        </div>
-      </header>
+    <AuthProvider>
+      <ReadingListProvider>
+        <div className="app-shell">
+          <Navbar />
 
-      <main className="main-content">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/books/:id" element={<BookDetail />} />
-        </Routes>
-      </main>
-    </div>
+          <main className="main-content">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/books/:id" element={<BookDetail />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/reading-list"
+                element={
+                  <ProtectedRoute>
+                    <ReadingListPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/space-booking"
+                element={
+                  <ProtectedRoute>
+                    <SpaceBookingPage />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </main>
+        </div>
+      </ReadingListProvider>
+    </AuthProvider>
   );
 }

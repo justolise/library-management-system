@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -8,6 +9,7 @@ export default function BookDetail() {
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { items, addBook, removeBook } = useReadingList();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,6 +84,7 @@ export default function BookDetail() {
 
   const available = book.availableCopies ?? 0;
   const total = book.totalCopies ?? 0;
+  const inList = items.some((item) => item.id === book.id);
 
   return (
     <article>
@@ -140,6 +143,16 @@ export default function BookDetail() {
               </div>
             )}
           </dl>
+
+          <div className="detail-actions">
+            <button
+              type="button"
+              className={inList ? 'btn-secondary' : 'btn-primary-inline'}
+              onClick={() => (inList ? removeBook(book.id) : addBook(book))}
+            >
+              {inList ? 'Remove from Reading List' : '+ Add to Reading List'}
+            </button>
+          </div>
         </div>
       </div>
 
