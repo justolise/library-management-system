@@ -2,6 +2,7 @@
 dist/
 node_modules/
 build/
+.pnpm-store/
 
 # TypeScript build cache
 *.tsbuildinfo
@@ -40,6 +41,7 @@ lerna-debug.log*
 
 # dotenv environment variable files
 .env
+!client/.env
 .env.development.local
 .env.test.local
 .env.production.local
